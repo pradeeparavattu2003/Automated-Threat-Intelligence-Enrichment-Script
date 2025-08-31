@@ -1,0 +1,166 @@
+Processing IOC: 8.8.8.8
+Querying VirusTotal for IP: 8.8.8.8
+
+Processing IOC: 1.1.1.1
+Querying VirusTotal for IP: 1.1.1.1
+
+Processing IOC: 141.8.224.25
+Querying VirusTotal for IP: 141.8.224.25
+
+Processing IOC: bpwhamburgorchardpark.org
+Querying VirusTotal for Domain: bpwhamburgorchardpark.org
+
+Processing IOC: clicnews.com
+Querying VirusTotal for Domain: clicnews.com
+
+Processing IOC: dfwdiesel.net
+Querying VirusTotal for Domain: dfwdiesel.net
+
+Processing IOC: divineenterprises.net
+Querying VirusTotal for Domain: divineenterprises.net
+
+Processing IOC: fantasticfilms.ru
+Querying VirusTotal for Domain: fantasticfilms.ru
+
+Processing IOC: https://www.google.com
+Submitting URL for analysis...
+Analysis ID: u-d0e196a0c25d35dd0a84593cbae0f38333aa58529936444ea26453eab28dfc86-1756612937. Polling for report...
+Report is ready.
+
+Processing IOC: https://www.virustotal.com
+Submitting URL for analysis...
+Error submitting/polling URL: 403 Client Error: Forbidden for url: https://www.virustotal.com/api/v3/urls
+
+Processing IOC: http://phishing.example.com
+Submitting URL for analysis...
+Analysis ID: u-462bf3f7de1ea191a60f9ca5d6519710f2cca4270096de0923df02840ef71cb9-1756616074. Polling for report...
+Report is ready.
+
+Processing IOC: 44136774a383d465359a58933f3807a9b247cf82b34afe5a303e8c732266509eea24
+Warning: Unknown IOC type or unsupported hash for 44136774a383d465359a58933f3807a9b247cf82b34afe5a303e8c732266509eea24. Skipping.
+
+Processing IOC: 275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f
+Querying VirusTotal for Hash (SHA256): 275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f
+
+Report generation complete. Check 'threat_report.md'.
+Example Report Content:
+# Automated Threat Intelligence Report
+
+### IOC Report
+This report provides detailed enrichment for a list of Indicators of Compromise (IOCs) using the VirusTotal API. It includes reputation scores, malicious/undetected hits, and associated tags for each IOC. 
+
+## IOC: `8.8.8.8`
+### Enrichment Details
+- **Source**: VirusTotal
+- **Malicious Hits**: 0
+- **Undetected Hits**: 32
+- **Reputation Score**: 561
+- **Tags**: N/A
+
+***
+
+## IOC: `1.1.1.1`
+### Enrichment Details
+- **Source**: VirusTotal
+- **Malicious Hits**: 1
+- **Undetected Hits**: 29
+- **Reputation Score**: 74
+- **Tags**: suspicious-udp
+
+***
+
+## IOC: `141.8.224.25`
+### Enrichment Details
+- **Source**: VirusTotal
+- **Malicious Hits**: 0
+- **Undetected Hits**: 32
+- **Reputation Score**: -34
+- **Tags**: N/A
+
+***
+
+## IOC: `bpwhamburgorchardpark.org`
+### Enrichment Details
+- **Source**: VirusTotal
+- **Malicious Hits**: 13
+- **Undetected Hits**: 30
+- **Reputation Score**: -81
+- **Tags**: N/A
+
+***
+
+## IOC: `clicnews.com`
+### Enrichment Details
+- **Source**: VirusTotal
+- **Malicious Hits**: 1
+- **Undetected Hits**: 30
+- **Reputation Score**: -68
+- **Tags**: N/A
+
+***
+
+## IOC: `dfwdiesel.net`
+### Enrichment Details
+- **Source**: VirusTotal
+- **Malicious Hits**: 1
+- **Undetected Hits**: 32
+- **Reputation Score**: -16
+- **Tags**: N/A
+
+***
+
+## IOC: `divineenterprises.net`
+### Enrichment Details
+- **Source**: VirusTotal
+- **Malicious Hits**: 4
+- **Undetected Hits**: 31
+- **Reputation Score**: -10
+- **Tags**: N/A
+
+***
+
+## IOC: `fantasticfilms.ru`
+### Enrichment Details
+- **Source**: VirusTotal
+- **Malicious Hits**: 12
+- **Undetected Hits**: 28
+- **Reputation Score**: -17
+- **Tags**: N/A
+
+***
+
+## IOC: `https://www.google.com`
+### Enrichment Details
+- **Source**: VirusTotal
+- **Malicious Hits**: 0
+- **Undetected Hits**: 27
+- **Reputation Score**: 404
+- **Tags**: external-resources
+
+***
+
+## IOC: `http://phishing.example.com`
+### Enrichment Details
+- **Source**: VirusTotal
+- **Malicious Hits**: 0
+- **Undetected Hits**: 29
+- **Reputation Score**: 0
+- **Tags**: N/A
+
+***
+
+## IOC: `275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f`
+### Enrichment Details
+- **Source**: VirusTotal
+- **Malicious Hits**: 64
+- **Undetected Hits**: 5
+- **Reputation Score**: 3684
+- **Tags**: long-sleeps, legit, powershell, known-distributor, direct-cpu-clock-access, idle, via-tor, attachment
+### File Hashes and Metadata
+- **SHA-256**: 275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f
+- **SHA-1**: 3395856ce81f2b7382dee72602f798b642f14140
+- **MD5**: 44d88612fea8a8f36de82e1278abb02f
+- **File Size**: 68 bytes
+- **Magic Type**: EICAR virus test files
+
+***
