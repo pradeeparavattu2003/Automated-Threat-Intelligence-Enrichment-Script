@@ -1,0 +1,235 @@
+import requests
+import os
+import json
+import time
+from collections import defaultdict
+import re
+import base64
+from google.colab import userdata
+
+# --- Configuration ---
+VIRUSTOTAL_API_KEY = userdata.get("VIRUSTOTAL_API_KEY")
+BASE_URL = "https://www.virustotal.com/api/v3/"
+
+# --- Helper Functions for API Interaction and Parsing ---
+
+def is_ip_address(ioc: str) -> bool:
+    """Checks if a string is a valid IPv4 address."""
+    return re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$", ioc)
+
+def is_sha256_hash(ioc: str) -> bool:
+    """Checks if a string is a SHA256 file hash."""
+    return len(ioc) == 64 and re.match(r"^[a-fA-F0-9]+$", ioc)
+
+def is_domain(ioc: str) -> bool:
+    """Checks if a string is a domain name."""
+    return "." in ioc and len(ioc) < 254
+
+def is_url(ioc: str) -> bool:
+    """Checks if a string is a URL."""
+    return ioc.startswith("http://") or ioc.startswith("https://")
+
+def base64_url_encode(url: str) -> str:
+    """
+    Encodes a URL in a URL-safe Base64 format without padding, as required by VirusTotal.
+    """
+    encoded_bytes = base64.urlsafe_b64encode(url.encode('utf-8'))
+    return encoded_bytes.decode('utf-8').strip('=')
+
+def get_url_report(ioc: str) -> dict:
+    """
+    Submits a URL for analysis and polls for the report.
+    """
+    print("Submitting URL for analysis...")
+    url_scan_url = f"{BASE_URL}urls"
+    headers = {
+        "x-apikey": VIRUSTOTAL_API_KEY,
+        "accept": "application/json",
+        "content-type": "application/x-www-form-urlencoded"
+    }
+    data = {"url": ioc}
+
+    try:
+        scan_response = requests.post(url_scan_url, headers=headers, data=data)
+        scan_response.raise_for_status()
+        analysis_id = scan_response.json().get("data", {}).get("id")
+
+        if not analysis_id:
+            print("Error: Could not get an analysis ID for the URL.")
+            return {}
+
+        print(f"Analysis ID: {analysis_id}. Polling for report...")
+        analysis_url = f"{BASE_URL}analyses/{analysis_id}"
+        
+        # Poll for the report to be completed
+        for _ in range(10): # Poll up to 10 times
+            time.sleep(10) # Wait for 10 seconds between polls
+            report_response = requests.get(analysis_url, headers={"x-apikey": VIRUSTOTAL_API_KEY})
+            report_response.raise_for_status()
+            report_data = report_response.json()
+            if report_data.get("data", {}).get("attributes", {}).get("status") == "completed":
+                print("Report is ready.")
+                # Now get the actual URL report using the URL identifier
+                url_identifier = base64_url_encode(ioc)
+                final_report_url = f"{BASE_URL}urls/{url_identifier}"
+                final_report_response = requests.get(final_report_url, headers={"x-apikey": VIRUSTOTAL_API_KEY})
+                final_report_response.raise_for_status()
+                return final_report_response.json()
+        
+        print("Timeout: Report took too long to complete.")
+        return {}
+
+    except requests.exceptions.RequestException as e:
+        print(f"Error submitting/polling URL: {e}")
+        return {}
+
+def get_threat_intel(ioc: str) -> dict:
+    """
+    Queries the VirusTotal API for an IOC.
+    """
+    if not VIRUSTOTAL_API_KEY:
+        print("Error: VirusTotal API key not found. Please add it to your Colab Secrets.")
+        return {}
+        
+    endpoint = ""
+    ioc_type = ""
+    
+    if is_url(ioc):
+        return get_url_report(ioc)
+    elif is_sha256_hash(ioc):
+        endpoint = f"files/{ioc}"
+        ioc_type = "Hash (SHA256)"
+    elif is_ip_address(ioc):
+        endpoint = f"ip_addresses/{ioc}"
+        ioc_type = "IP"
+    elif is_domain(ioc):
+        endpoint = f"domains/{ioc}"
+        ioc_type = "Domain"
+    else:
+        print(f"Warning: Unknown IOC type or unsupported hash for {ioc}. Skipping.")
+        return {}
+
+    url = f"{BASE_URL}{endpoint}"
+    headers = {"x-apikey": VIRUSTOTAL_API_KEY}
+
+    print(f"Querying VirusTotal for {ioc_type}: {ioc}")
+    
+    try:
+        response = requests.get(url, headers=headers)
+        response.raise_for_status()
+        return response.json()
+    except requests.exceptions.RequestException as e:
+        print(f"Error querying VirusTotal for {ioc}: {e}")
+        return {}
+
+def parse_api_data(data: dict) -> dict:
+    """
+    Parses a VirusTotal API response into a simplified format.
+    """
+    if not data or "data" not in data:
+        return {"status": "No data received"}
+
+    attributes = data.get("data", {}).get("attributes", {})
+    
+    # Extract last analysis stats and reputation
+    analysis_stats = attributes.get("last_analysis_stats", {})
+    malicious_hits = analysis_stats.get("malicious", 0)
+    undetected_hits = analysis_stats.get("undetected", 0)
+    reputation = attributes.get("reputation", "N/A")
+    tags = attributes.get("tags", [])
+    
+    # Extract additional info for files
+    file_info = {}
+    if data['data']['type'] == 'file':
+        file_info['md5'] = attributes.get('md5')
+        file_info['sha1'] = attributes.get('sha1')
+        file_info['sha256'] = attributes.get('sha256')
+        file_info['size'] = attributes.get('size')
+        file_info['magic_type'] = attributes.get('magic')
+
+    return {
+        "source": "VirusTotal",
+        "malicious_hits": malicious_hits,
+        "undetected_hits": undetected_hits,
+        "reputation": reputation,
+        "tags": ", ".join(tags) or "N/A",
+        "file_info": file_info if file_info else None
+    }
+
+def main():
+    """
+    Main function to orchestrate the threat intelligence enrichment process.
+    """
+    iocs_to_check = [
+        # IP Addresses
+        "8.8.8.8",
+        "1.1.1.1",
+        "141.8.224.25", # A well-known malicious IP
+        # Domains
+        "bpwhamburgorchardpark.org",
+        "clicnews.com",
+        "dfwdiesel.net",
+        "divineenterprises.net",
+        "fantasticfilms.ru",
+        # URLs
+        "https://www.google.com",
+        "https://www.virustotal.com",
+        "http://phishing.example.com", # Sample malicious URL
+        # File Hashes
+        "44136774a383d465359a58933f3807a9b247cf82b34afe5a303e8c732266509eea24", # A sample file hash
+        "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f", # EICAR test file SHA256
+    ]
+    
+    enriched_data = defaultdict(dict)
+    
+    for ioc in iocs_to_check:
+        print(f"\nProcessing IOC: {ioc}")
+        api_data = get_threat_intel(ioc)
+        
+        if api_data:
+            enriched_info = parse_api_data(api_data)
+            enriched_data[ioc] = enriched_info
+    
+    generate_report(enriched_data)
+
+def generate_report(data: dict):
+    """
+    Generates a consolidated threat report in markdown format.
+    """
+    report_content = "# Automated Threat Intelligence Report\n\n"
+    report_content += "### IOC Report\n"
+    report_content += "This report provides detailed enrichment for a list of Indicators of Compromise (IOCs) using the VirusTotal API. It includes reputation scores, malicious/undetected hits, and associated tags for each IOC. \n\n"
+    
+    if not data:
+        report_content += "No IOCs were processed or no data was retrieved.\n"
+    else:
+        for ioc, details in data.items():
+            report_content += f"## IOC: `{ioc}`\n"
+            report_content += f"### Enrichment Details\n"
+            report_content += f"- **Source**: {details.get('source', 'N/A')}\n"
+            report_content += f"- **Malicious Hits**: {details.get('malicious_hits', 'N/A')}\n"
+            report_content += f"- **Undetected Hits**: {details.get('undetected_hits', 'N/A')}\n"
+            report_content += f"- **Reputation Score**: {details.get('reputation', 'N/A')}\n"
+            report_content += f"- **Tags**: {details.get('tags', 'N/A')}\n"
+            
+            # Add file-specific details if available
+            file_info = details.get('file_info')
+            if file_info:
+                report_content += f"### File Hashes and Metadata\n"
+                report_content += f"- **SHA-256**: {file_info.get('sha256', 'N/A')}\n"
+                report_content += f"- **SHA-1**: {file_info.get('sha1', 'N/A')}\n"
+                report_content += f"- **MD5**: {file_info.get('md5', 'N/A')}\n"
+                report_content += f"- **File Size**: {file_info.get('size', 'N/A')} bytes\n"
+                report_content += f"- **Magic Type**: {file_info.get('magic_type', 'N/A')}\n"
+
+            report_content += "\n***\n\n"
+
+    with open("threat_report.md", "w") as f:
+        f.write(report_content)
+        
+    print("\nReport generation complete. Check 'threat_report.md'.")
+    print("Example Report Content:")
+    print(report_content)
+
+if __name__ == "__main__":
+    main()
