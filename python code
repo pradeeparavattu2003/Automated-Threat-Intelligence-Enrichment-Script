@@ -7,39 +7,27 @@ import re
 import base64
 from google.colab import userdata
 
-# --- Configuration ---
 VIRUSTOTAL_API_KEY = userdata.get("VIRUSTOTAL_API_KEY")
 BASE_URL = "https://www.virustotal.com/api/v3/"
 
-# --- Helper Functions for API Interaction and Parsing ---
 
 def is_ip_address(ioc: str) -> bool:
-    """Checks if a string is a valid IPv4 address."""
     return re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$", ioc)
 
 def is_sha256_hash(ioc: str) -> bool:
-    """Checks if a string is a SHA256 file hash."""
     return len(ioc) == 64 and re.match(r"^[a-fA-F0-9]+$", ioc)
 
 def is_domain(ioc: str) -> bool:
-    """Checks if a string is a domain name."""
     return "." in ioc and len(ioc) < 254
 
 def is_url(ioc: str) -> bool:
-    """Checks if a string is a URL."""
     return ioc.startswith("http://") or ioc.startswith("https://")
 
 def base64_url_encode(url: str) -> str:
-    """
-    Encodes a URL in a URL-safe Base64 format without padding, as required by VirusTotal.
-    """
     encoded_bytes = base64.urlsafe_b64encode(url.encode('utf-8'))
     return encoded_bytes.decode('utf-8').strip('=')
 
 def get_url_report(ioc: str) -> dict:
-    """
-    Submits a URL for analysis and polls for the report.
-    """
     print("Submitting URL for analysis...")
     url_scan_url = f"{BASE_URL}urls"
     headers = {
@@ -61,7 +49,7 @@ def get_url_report(ioc: str) -> dict:
         print(f"Analysis ID: {analysis_id}. Polling for report...")
         analysis_url = f"{BASE_URL}analyses/{analysis_id}"
         
-        # Poll for the report to be completed
+       
         for _ in range(10): # Poll up to 10 times
             time.sleep(10) # Wait for 10 seconds between polls
             report_response = requests.get(analysis_url, headers={"x-apikey": VIRUSTOTAL_API_KEY})
@@ -84,9 +72,7 @@ def get_url_report(ioc: str) -> dict:
         return {}
 
 def get_threat_intel(ioc: str) -> dict:
-    """
-    Queries the VirusTotal API for an IOC.
-    """
+
     if not VIRUSTOTAL_API_KEY:
         print("Error: VirusTotal API key not found. Please add it to your Colab Secrets.")
         return {}
@@ -123,22 +109,20 @@ def get_threat_intel(ioc: str) -> dict:
         return {}
 
 def parse_api_data(data: dict) -> dict:
-    """
-    Parses a VirusTotal API response into a simplified format.
-    """
+    
     if not data or "data" not in data:
         return {"status": "No data received"}
 
     attributes = data.get("data", {}).get("attributes", {})
     
-    # Extract last analysis stats and reputation
+   
     analysis_stats = attributes.get("last_analysis_stats", {})
     malicious_hits = analysis_stats.get("malicious", 0)
     undetected_hits = analysis_stats.get("undetected", 0)
     reputation = attributes.get("reputation", "N/A")
     tags = attributes.get("tags", [])
     
-    # Extract additional info for files
+    
     file_info = {}
     if data['data']['type'] == 'file':
         file_info['md5'] = attributes.get('md5')
@@ -157,9 +141,7 @@ def parse_api_data(data: dict) -> dict:
     }
 
 def main():
-    """
-    Main function to orchestrate the threat intelligence enrichment process.
-    """
+    
     iocs_to_check = [
         # IP Addresses
         "8.8.8.8",
@@ -193,9 +175,7 @@ def main():
     generate_report(enriched_data)
 
 def generate_report(data: dict):
-    """
-    Generates a consolidated threat report in markdown format.
-    """
+    
     report_content = "# Automated Threat Intelligence Report\n\n"
     report_content += "### IOC Report\n"
     report_content += "This report provides detailed enrichment for a list of Indicators of Compromise (IOCs) using the VirusTotal API. It includes reputation scores, malicious/undetected hits, and associated tags for each IOC. \n\n"
